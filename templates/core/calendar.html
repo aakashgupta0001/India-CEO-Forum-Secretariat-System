@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ first|date:"F Y" }}</h1>
+<form class="bar">
+  <a class="btn alt" href="?month={{ prev }}&workstream={{ selected.workstream }}&owner={{ selected.owner }}">Previous</a>
+  <input type="month" name="month" value="{{ first|date:'Y-m' }}" aria-label="Month">
+  <a class="btn alt" href="?month={{ next }}&workstream={{ selected.workstream }}&owner={{ selected.owner }}">Next</a>
+  {% include "core/_workfilter.html" %}
+  <button class="alt">Apply</button>
+  <button class="alt" name="format" value="xlsx">Excel</button>
+  <button class="alt" name="format" value="csv">CSV</button>
+</form>
+<div class="card"><table class="cal">
+  <tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>
+  {% for week in weeks %}<tr>{% for cell in week %}
+    <td class="{% if not cell.inside %}out{% endif %}{% if cell.day == today %} today{% endif %}">{{ cell.day.day }}
+      {% for e in cell.events %}<a class="{{ e.kind }}" href="{{ e.url }}">{{ e.text|truncatechars:40 }}</a>{% endfor %}
+    </td>{% endfor %}</tr>{% endfor %}
+</table></div>
+{% endblock %}

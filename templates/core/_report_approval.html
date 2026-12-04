@@ -1,0 +1,2 @@
+{% if report.approval == "draft" and can_edit %}<form method="post" action="{% url 'approval' 'report' report.pk 'submit' %}">{% csrf_token %}<button>Submit for approval</button></form>{% endif %}
+{% if report.approval == "submitted" and can_approve %}<form method="post" action="{% url 'approval' 'report' report.pk 'approve' %}">{% csrf_token %}<button>Approve</button></form>{% endif %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Attendance: {{ meeting }}</h1>
+<div class="bar"><button onclick="window.print()">Print / save as PDF</button>
+  <a class="btn alt" href="?format=xlsx">Excel</a><a class="btn alt" href="?format=csv">CSV</a>
+  <a href="{{ meeting.get_absolute_url }}">Back</a></div>
+<div class="card"><table>
+  <tr>{% for h in header %}<th>{{ h }}</th>{% endfor %}<th>Signature</th></tr>
+  {% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}<td></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

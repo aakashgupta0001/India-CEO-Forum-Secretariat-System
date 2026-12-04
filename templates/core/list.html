@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ entity.title }}{% endblock %}
+{% block content %}
+<h1>{{ entity.title }} <span class="muted">({{ page.paginator.count }})</span></h1>
+<div class="bar">
+  {% if can_edit %}<a class="btn" href="{% url 'new' entity.key %}">New</a>{% endif %}
+  {% if can_edit and entity.key == "document" %}<a class="btn alt" href="{% url 'bulk_upload' %}">Upload several</a>{% endif %}
+  {% if entity.key == "focalpoint" and can_edit %}<form method="post" action="{% url 'request_activities' %}" onsubmit="return confirm('Email every active focal point?')">{% csrf_token %}<button class="alt">Request activities</button></form>{% endif %}
+  {% if entity.key == "document" %}<a class="btn alt" href="?archived=1">Include archived</a>{% endif %}
+  <a class="btn alt" href="{% url 'export' entity.key %}?{{ query }}&format=xlsx">Excel</a>
+  <a class="btn alt" href="{% url 'export' entity.key %}?{{ query }}&format=csv">CSV</a>
+</div>
+<form class="bar">
+  <input name="q" value="{{ term }}" placeholder="Search this list" aria-label="Search this list">
+  {% for f in filters %}
+    <select name="{{ f.name }}" aria-label="{{ f.label }}">
+      <option value="">{{ f.label }}: all</option>
+      {% for value, text in f.options %}<option value="{{ value }}" {% if value == f.selected %}selected{% endif %}>{{ text|truncatechars:50 }}</option>{% endfor %}
+    </select>
+  {% endfor %}
+  <button class="alt">Apply</button>
+</form>
+<div class="card">{% include "core/_rows.html" %}</div>
+{% if page.paginator.num_pages > 1 %}
+<div class="bar">
+  {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">Previous</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

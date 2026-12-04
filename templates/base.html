@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Forum Secretariat{% endblock %}</title>
+<style>
+/* Data-dense dashboard system (ui-ux-pro-max). System fonts only: nothing is loaded from outside. */
+:root{--primary:#1e40af;--primary-dark:#172f80;--ink:#0f172a;--muted:#475569;--line:#dbe3ef;--soft:#e9eef6;--bg:#f8fafc;--card:#fff;--accent:#d97706;--red:#dc2626;--amber:#d97706;--green:#15803d;--grey:#94a3b8;--side:224px;--radius:10px}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px}
+body{margin:0;font:14px/1.5 "Fira Sans","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--primary);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:20;background:#fff;padding:8px 12px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+svg.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.side{position:fixed;inset:0 auto 0 0;width:var(--side);background:#0f1e4d;color:#cbd5f5;overflow-y:auto;padding:14px 10px;z-index:10}
+.brand{display:block;color:#fff;font-weight:700;font-size:15px;padding:4px 10px 12px;line-height:1.3}
+.brand small{display:block;font-weight:400;color:#a5b4e0;font-size:12px}
+.brand:hover{text-decoration:none}
+.side h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8fa0d4;margin:14px 10px 4px}
+.side nav a{display:flex;gap:10px;align-items:center;color:#dbe3ff;padding:7px 10px;border-radius:7px;min-height:34px;transition:background .15s}
+.side nav a:hover{background:#1b2d6b;text-decoration:none}
+.side nav a[aria-current=page]{background:var(--primary);color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+.page{margin-left:var(--side)}
+.top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;padding:10px 24px;flex-wrap:wrap}
+.top form{margin:0}
+.top .search{flex:1;max-width:460px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--muted)}
+.top .search input{border:0;background:transparent;flex:1;padding:8px 0;min-width:0}
+.top .search:focus-within{outline:3px solid var(--accent);outline-offset:1px}
+.top .search input:focus-visible{outline:0}
+.top .grow{flex:1}
+main{max-width:1280px;margin:0 auto;padding:22px 24px 48px}
+
+h1{font-size:22px;margin:0 0 16px;line-height:1.3}h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px;overflow-x:auto;box-shadow:0 1px 2px rgb(15 23 42/.05)}
+.card>h2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:16px}.grid .card{margin:0}
+.item{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--soft)}.item:last-child{border:0}
+.item .when{margin-left:auto;white-space:nowrap;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-bottom:16px}
+.kpi{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+a.kpi:hover{text-decoration:none;border-color:var(--primary);box-shadow:0 4px 12px rgb(30 64 175/.12)}
+.kpi .mark{display:grid;place-items:center;width:40px;height:40px;border-radius:9px;background:var(--soft);color:var(--primary)}
+.kpi b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted)}
+.kpi.alert .mark{background:#fee2e2;color:#b91c1c}.kpi.warn .mark{background:#fef3c7;color:#92400e}
+.stack{display:flex;height:10px;min-width:140px;border-radius:5px;overflow:hidden;background:var(--soft)}.stack span{display:block}
+
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+thead th,table.data tr:first-child th{background:var(--bg);border-bottom:1px solid var(--line)}
+tbody tr:hover td{background:#f1f5fd}
+
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar form{margin:0}
+.btn,button{background:var(--primary);color:#fff;border:1px solid var(--primary);border-radius:7px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center;min-height:36px;transition:background .15s,border-color .15s}
+.btn:hover,button:hover{background:var(--primary-dark);text-decoration:none}
+.btn.alt,button.alt{background:#fff;color:var(--primary);border-color:#b8c6e6}.btn.alt:hover,button.alt:hover{background:var(--soft)}
+.btn.danger,button.danger{background:#fff;color:#b91c1c;border-color:#fca5a5}.btn.danger:hover,button.danger:hover{background:#fef2f2}
+button.link{background:none;border:0;padding:0;min-height:0;color:var(--primary);font-weight:400}button.link:hover{background:none;text-decoration:underline}
+input,select,textarea{font:inherit;color:inherit;padding:7px 10px;border:1px solid #b6c2d6;border-radius:7px;background:#fff;max-width:100%;min-height:36px}
+input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:var(--primary);cursor:pointer}
+select{cursor:pointer}
+.form p{display:grid;grid-template-columns:220px minmax(0,640px);gap:6px 12px;align-items:start}
+.form label{font-weight:600;padding-top:7px}
+.form textarea,.form input[type=text],.form input[type=email],.form input[type=url],.form input[type=password],.form select{width:100%}
+.form .helptext{grid-column:2;color:var(--muted);font-size:13px}
+.errorlist{color:#b91c1c;margin:4px 0;padding-left:18px;font-weight:600}
+
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none}
+.red{background:var(--red)}.amber{background:var(--amber)}.green{background:var(--green)}.grey{background:var(--grey)}
+.pill{display:inline-block;border-radius:999px;padding:0 8px;font-size:11px;font-weight:700;margin-right:8px;white-space:nowrap}
+.pill.red{background:#fee2e2;color:#991b1b}.pill.amber{background:#fef3c7;color:#92400e}.pill.green{background:#dcfce7;color:#166534}.pill.grey{background:var(--soft);color:var(--muted)}
+.badge{display:inline-block;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 9px;font-size:12px;font-weight:400}
+.messages{list-style:none;padding:0}.messages li{background:#ecfdf3;border:1px solid #a7e3bd;border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.messages li.error{background:#fef2f2;border-color:#fca5a5}
+.purpose{margin:0 0 14px;padding:10px 14px;border-left:3px solid var(--primary);background:var(--soft);color:var(--muted);border-radius:6px;max-width:80ch}.news-pop{max-width:720px;width:92vw;border:0;border-radius:var(--radius);padding:20px 22px;box-shadow:0 20px 50px rgba(15,23,42,.3)}.news-pop::backdrop{background:rgba(15,23,42,.45)}.news-pop .item{flex-wrap:wrap}.pre{white-space:pre-wrap}.muted{color:var(--muted)}
+
+.gantt .row{display:grid;grid-template-columns:260px 1fr;gap:8px;border-bottom:1px solid var(--soft);align-items:center;min-height:32px}
+.gantt .track{position:relative;height:30px}
+.gantt .track span{position:absolute;top:8px;height:14px;border-radius:4px}
+.gantt .track i{position:absolute;top:0;bottom:0;border-left:2px dashed var(--red)}
+.gantt .track em{position:absolute;font-style:normal;font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:3px}
+.cal{table-layout:fixed;min-width:760px}.cal td{border:1px solid var(--line);height:100px;font-size:12px}
+.cal .out{background:var(--bg);color:var(--grey)}.cal .today{outline:2px solid var(--primary);outline-offset:-2px}
+.cal a{display:block;border-left:4px solid var(--grey);padding-left:4px;margin-top:3px;color:var(--ink)}
+.cal a.red,.cal a.amber,.cal a.green{background:none}.cal a.red{border-color:var(--red)}.cal a.amber{border-color:var(--amber)}
+.cal a.green{border-color:var(--green)}.cal a.meeting{border-color:var(--primary)}.cal a.key{border-color:#7e22ce}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.gallery figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.gallery img,.gallery .video{width:100%;height:150px;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--soft)}
+.gallery figcaption{padding:8px 10px;font-size:13px}
+
+@media(max-width:900px){
+  .side{position:static;width:auto;padding:10px}.page{margin-left:0}
+  .side nav{display:flex;gap:4px;overflow-x:auto}.side nav a{white-space:nowrap;min-height:44px}.side h2{display:none}
+  .top{position:static;padding:10px 14px}main{padding:14px}
+}
+@media(max-width:640px){.form p,.gantt .row{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.form .helptext{grid-column:1}.btn,button,input,select{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{.noprint,.messages,.side,.top,.bar,button,.btn,.skip{display:none}.page{margin:0}body{background:#fff}.card{border:0;box-shadow:none;padding:0}}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/></symbol>
+  <symbol id="i-building" viewBox="0 0 24 24"><path d="M5 21V4h10v17M15 9h4v12M3 21h18M8 8h4M8 12h4M8 16h4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14c2.5.7 4 2.7 4 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+  <symbol id="i-gantt" viewBox="0 0 24 24"><path d="M4 6h8M8 12h9M12 18h8"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h12l-2 4 2 4H5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5"/><circle cx="15.5" cy="9.5" r="1.5"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 9l9-6 9 6zM5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 7l9 7 9-7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l10 17H2zM12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+</svg>
+{% if user.is_authenticated and not hide_nav %}
+<a class="skip" href="#main">Skip to main content</a>
+<aside class="side">
+  <a class="brand" href="{% url 'dashboard' %}">India CEO Forum<small>for Clean Air &middot; Secretariat</small></a>
+  {% with p=request.path %}
+  <nav aria-label="Main">
+    <a href="{% url 'dashboard' %}" {% if p == "/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-home"/></svg>Dashboard</a>
+    <h2>Forum</h2>
+    <a href="{% url 'list' 'member' %}" {% if p|slice:":8" == "/member/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-building"/></svg>Members</a>
+    <a href="{% url 'list' 'contact' %}" {% if p|slice:":9" == "/contact/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-user"/></svg>Contacts</a>
+    <a href="{% url 'list' 'meeting' %}" {% if p|slice:":9" == "/meeting/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-people"/></svg>Meetings</a>
+    <a href="{% url 'list' 'actionitem' %}" {% if p|slice:":12" == "/actionitem/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-check"/></svg>Actions</a>
+    <h2>Workplan</h2>
+    <a href="{% url 'list' 'deliverable' %}" {% if p|slice:":13" == "/deliverable/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-list"/></svg>Workplan</a>
+    <a href="{% url 'list' 'workstream' %}" {% if p|slice:":12" == "/workstream/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-layers"/></svg>Workstreams</a>
+    <a href="{% url 'timeline' %}" {% if p == "/timeline/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-gantt"/></svg>Timeline</a>
+    <a href="{% url 'calendar' %}" {% if p == "/calendar/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-calendar"/></svg>Calendar</a>
+    <a href="{% url 'list' 'keydate' %}" {% if p|slice:":9" == "/keydate/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-flag"/></svg>Key dates</a>
+    <a href="{% url 'assistant' %}" {% if p == "/assistant/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-mail"/></svg>Assistant</a>
+    <h2>Reporting</h2>
+    <a href="{% url 'list' 'report' %}" {% if p|slice:":8" == "/report/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-file"/></svg>Reports</a>
+    <a href="{% url 'results' %}" {% if p == "/results/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-gantt"/></svg>Results</a>
+    <a href="{% url 'list' 'indicator' %}" {% if p|slice:":11" == "/indicator/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-flag"/></svg>Indicators</a>
+    <a href="{% url 'list' 'casestudy' %}" {% if p|slice:":11" == "/casestudy/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-layers"/></svg>Case studies</a>
+    <a href="{% url 'engagement_view' %}" {% if p == "/engagement-view/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-people"/></svg>Engagement</a>
+    <h2>Across CII</h2>
+    <a href="{% url 'list' 'ciiactivity' %}" {% if p|slice:":13" == "/ciiactivity/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-list"/></svg>Activities</a>
+    <a href="{% url 'cross' %}" {% if p == "/cii-view/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-home"/></svg>Consolidated view</a>
+    <a href="{% url 'list' 'focalpoint' %}" {% if p|slice:":12" == "/focalpoint/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-user"/></svg>Focal points</a>
+    <h2>Communications</h2>
+    <a href="{% url 'list' 'contentitem' %}" {% if p|slice:":13" == "/contentitem/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-calendar"/></svg>Content and posts</a>
+    <a href="{% url 'list' 'mediacoverage' %}" {% if p|slice:":15" == "/mediacoverage/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-image"/></svg>Media coverage</a>
+    <a href="{% url 'list' 'newsitem' %}" {% if p|slice:":10" == "/newsitem/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-image"/></svg>News</a>
+    <a href="{% url 'list' 'newswatch' %}" {% if p|slice:":11" == "/newswatch/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-building"/></svg>Followed organisations</a>
+    <a href="{% url 'list' 'recommendation' %}" {% if p|slice:":16" == "/recommendation/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-bank"/></svg>Recommendations</a>
+    <h2>Setup</h2>
+    <a href="{% url 'list' 'reporttemplate' %}"><svg class="icon"><use href="#i-file"/></svg>Report templates</a>
+    <a href="{% url 'list' 'audiencerule' %}"><svg class="icon"><use href="#i-user"/></svg>Naming rules</a>
+    <a href="{% url 'list' 'scorerule' %}"><svg class="icon"><use href="#i-check"/></svg>Score rules</a>
+    <a href="{% url 'list' 'checklisttemplate' %}"><svg class="icon"><use href="#i-list"/></svg>Checklists</a>
+    {% if is_admin %}<a href="{% url 'list' 'retentionrule' %}"><svg class="icon"><use href="#i-clock"/></svg>Retention rules</a>
+    <a href="{% url 'retention' %}"><svg class="icon"><use href="#i-clock"/></svg>Due for archive</a>{% endif %}
+    <h2>Records</h2>
+    <a href="{% url 'list' 'document' %}" {% if p|slice:":10" == "/document/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-file"/></svg>Documents</a>
+    <a href="{% url 'gallery' %}" {% if p == "/gallery/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-image"/></svg>Gallery</a>
+    <a href="{% url 'list' 'stakeholder' %}" {% if p|slice:":13" == "/stakeholder/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-bank"/></svg>Stakeholders</a>
+    <a href="{% url 'list' 'engagement' %}" {% if p|slice:":12" == "/engagement/" %}aria-current="page"{% endif %}><svg class="icon"><use href="#i-mail"/></svg>Correspondence</a>
+  </nav>
+  {% endwith %}
+</aside>
+<div class="page">
+<header class="top">
+  <form action="{% url 'search' %}" class="search" role="search"><svg class="icon"><use href="#i-search"/></svg><input name="q" placeholder="Search everything" value="{{ term|default:'' }}" aria-label="Search everything"></form>
+  <span class="grow"></span>
+  {% if is_admin and user.is_staff %}<a href="{% url 'admin:index' %}">Settings</a>{% endif %}
+  {% if is_admin %}<a href="{% url 'export_all' %}">Export all</a>{% endif %}
+  {% if not single_user %}
+  <a href="{% url 'password_change' %}" title="Change password">{{ user.get_username }}</a>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="alt">Sign out</button></form>
+  {% endif %}
+</header>
+{% else %}<div>{% endif %}
+<main id="main">
+  {% if page_purpose %}<p class="purpose">{{ page_purpose }}</p>{% endif %}
+  {% if messages %}<ul class="messages" role="status">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</div>
+</body>
+</html>

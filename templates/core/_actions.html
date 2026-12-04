@@ -1,0 +1,21 @@
+{% if approvable %}
+  <span class="badge">{{ obj.get_approval_display }}</span>
+  {% if obj.approval == "draft" and can_edit %}<form method="post" action="{% url 'approval' entity.key obj.pk 'submit' %}">{% csrf_token %}<button class="alt">Submit for approval</button></form>{% endif %}
+  {% if obj.approval == "submitted" and can_approve %}<form method="post" action="{% url 'approval' entity.key obj.pk 'approve' %}">{% csrf_token %}<button>Approve</button></form>{% endif %}
+  {% if obj.approval != "draft" and can_approve %}<form method="post" action="{% url 'approval' entity.key obj.pk 'return' %}">{% csrf_token %}{% if entity.key == "ciiactivity" %}<input name="note" placeholder="Reason (the contributor sees this)" aria-label="Reason for returning">{% endif %}<button class="alt">Return to draft</button></form>{% endif %}
+{% endif %}
+{% if entity.key == "report" %}
+  <a class="btn alt" href="{% url 'report_preview' obj.pk %}">Preview and export</a>
+  {% if can_edit %}<a class="btn alt" href="{% url 'report_content' obj.pk %}">Edit text</a>{% endif %}
+{% endif %}
+{% if entity.key == "meeting" and can_edit %}
+  {% if obj.minutes %}<a class="btn alt" href="{% url 'extract' obj.pk %}">Extract decisions and actions</a>{% endif %}
+  <form method="post" action="{% url 'make_checklist' obj.pk %}">{% csrf_token %}<button class="alt">Add checklist</button></form>
+  <form method="post" action="{% url 'draft_content' obj.pk 'social' %}">{% csrf_token %}<button class="alt">Draft social post</button></form>
+  <form method="post" action="{% url 'draft_content' obj.pk 'invitation' %}">{% csrf_token %}<button class="alt">Draft invitation</button></form>
+  <form method="post" action="{% url 'draft_content' obj.pk 'press' %}">{% csrf_token %}<button class="alt">Draft press note</button></form>
+{% endif %}
+{% if entity.key == "portalupdate" and obj.status == "pending" and can_edit %}
+  <form method="post" action="{% url 'portal_decision' obj.pk 'accept' %}">{% csrf_token %}<button>Accept</button></form>
+  <form method="post" action="{% url 'portal_decision' obj.pk 'reject' %}">{% csrf_token %}<button class="danger">Do not accept</button></form>
+{% endif %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted noprint"><a href="{{ report.get_absolute_url }}">{{ report }}</a></p>
+<div class="bar">
+  <span class="badge">{{ report.get_approval_display }}, version {{ report.version }}</span>
+  <span class="badge">Audience: {{ report.template.get_audience_display }}</span>
+  <a class="btn" href="{% url 'report_export' report.pk 'docx' %}">Word</a>
+  <a class="btn alt" href="{% url 'report_export' report.pk 'pptx' %}">PowerPoint</a>
+  <a class="btn alt" href="{% url 'report_export' report.pk 'xlsx' %}">Excel</a>
+  <button class="alt" onclick="window.print()">Print / save as PDF</button>
+  {% if can_edit %}<a class="btn alt" href="{% url 'report_content' report.pk %}">Edit text</a>{% endif %}
+</div>
+{% if rule.anonymise_companies or rule.anonymise_people or rule.anonymise_partners %}
+<ul class="messages"><li class="error">Naming rules are applied below. Check for abbreviations or spellings that are not recorded; add them to the company's "also known as" or the rule's "other names to hide".</li></ul>
+{% endif %}
+<article class="card">
+  {% if report.approval != "approved" %}<p><strong>DRAFT - not approved for circulation</strong></p>{% endif %}
+  {% for kind, value in blocks %}
+    {% if kind == "h1" %}<h1>{{ value }}</h1>
+    {% elif kind == "h2" %}<h2 style="margin-top:18px">{{ value }}</h2>
+    {% elif kind == "image" %}<figure><img src="{% url 'download' value.id %}?inline&thumb" alt="{{ value.caption }}" style="max-width:100%;max-height:360px"><figcaption>{{ value.caption }}</figcaption></figure>
+    {% elif kind == "bullet" %}<div>&bull; {{ value }}</div>
+    {% elif kind == "table" %}<table>{% for row in value %}<tr>{% for cell in row %}{% if forloop.parentloop.first %}<th>{{ cell }}</th>{% else %}<td>{{ cell }}</td>{% endif %}{% endfor %}</tr>{% endfor %}</table>
+    {% else %}<p>{{ value }}</p>{% endif %}
+  {% endfor %}
+</article>
+{% if report.approval == "approved" and can_edit %}
+<form method="post" action="{% url 'report_issue' report.pk %}" class="card bar">{% csrf_token %}
+  <input type="hidden" name="version" value="{{ report.version }}">
+  <input name="recipients" placeholder="Issued to (names or emails, comma separated)" size="50" aria-label="Recipients">
+  <label><input type="checkbox" name="send"> email the Word file</label>
+  <button>Record issue</button>
+</form>
+{% endif %}
+{% for i in issues %}<p class="muted noprint">Version {{ i.version }} issued {{ i.issued_at|date:"d M Y H:i" }} to {{ i.recipients }}</p>{% endfor %}
+<div class="bar">{% include "core/_report_approval.html" %}</div>
+{% endblock %}

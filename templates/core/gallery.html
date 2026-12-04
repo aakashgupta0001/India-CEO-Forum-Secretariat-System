@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Photo and video gallery</h1>
+<div class="bar">{% if can_edit %}<a class="btn" href="{% url 'bulk_upload' %}">Upload photos</a>{% endif %}
+  <a class="btn alt" href="?meeting={{ meeting }}&format=xlsx">Excel</a><a class="btn alt" href="?meeting={{ meeting }}&format=csv">CSV</a></div>
+{% regroup items by meeting as groups %}
+{% for group in groups %}
+  <h2>{% if group.grouper %}<a href="{{ group.grouper.get_absolute_url }}">{{ group.grouper }}</a>{% else %}Not linked to an event{% endif %}</h2>
+  <div class="gallery">
+  {% for d in group.list %}
+    <figure>
+      <a href="{{ d.get_absolute_url }}">{% if d.is_image %}<img loading="lazy" src="{% url 'download' d.pk %}?inline&thumb" alt="{{ d.caption|default:d.title }}">{% else %}<span class="video">Video / other media</span>{% endif %}</a>
+      <figcaption>{{ d.caption|default:d.title }}{% if d.photo_credit %}<br><span class="muted">Credit: {{ d.photo_credit }}</span>{% endif %}<br>
+        <span class="badge">{{ d.usage_consent|yesno:"cleared for use,consent not cleared" }}</span></figcaption>
+    </figure>
+  {% endfor %}
+  </div>
+{% empty %}<p class="muted">No photos or videos yet.</p>{% endfor %}
+{% endblock %}

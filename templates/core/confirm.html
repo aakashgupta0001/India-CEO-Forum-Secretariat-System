@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="card">
+  <p>{{ text }}</p>
+  <form method="post">{% csrf_token %}<button>Continue</button> <a class="btn alt" href="{{ back }}">Cancel</a></form>
+</div>
+{% endblock %}

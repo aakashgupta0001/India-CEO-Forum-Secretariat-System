@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:40px auto">
+  <h1>Save your recovery codes</h1>
+  <p>Each works once if you lose your phone. They are shown only now. Print them or keep them somewhere safe.</p>
+  <pre style="font-size:17px">{% for c in codes %}{{ c }}
+{% endfor %}</pre>
+  <button onclick="window.print()" class="alt">Print</button> <a class="btn" href="{{ next }}">I have saved them</a>
+</div>
+{% endblock %}

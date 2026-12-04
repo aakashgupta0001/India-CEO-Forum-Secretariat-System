@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="{{ meeting.get_absolute_url }}">{{ meeting }}</a></p>
+<h1>Confirm decisions and actions</h1>
+<p class="muted">Found in the minutes by looking for "Decision:", "Action:" and those headings. Write actions as: what / owner / due date.</p>
+<form method="post" class="card">{% csrf_token %}
+  <h2>Decisions</h2>
+  {% for d in decisions %}<div class="item"><label><input type="checkbox" name="d{{ forloop.counter0 }}" value="{{ d }}" checked> {{ d }}</label></div>{% empty %}<p class="muted">None new.</p>{% endfor %}
+  <h2>Actions</h2>
+  {% for a in actions %}<div class="item"><label><input type="checkbox" name="a{{ forloop.counter0 }}" value="{{ a.text }}" checked> {{ a.text }} <span class="muted">{{ a.owner }} {{ a.due|date:"d M Y" }}</span></label></div>{% empty %}<p class="muted">None new.</p>{% endfor %}
+  <p><button>Add the ticked items</button></p>
+</form>
+{% endblock %}

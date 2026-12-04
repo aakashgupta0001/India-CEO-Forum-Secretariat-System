@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="{{ meeting.get_absolute_url }}">{{ meeting }}</a></p>
+<h1>Invitations and attendance</h1>
+{% if can_edit %}<p><a class="btn alt" href="{% url 'attendance_import' meeting.pk %}">Import from Teams / Zoom / Webex file</a></p>{% endif %}
+<form method="post">{% csrf_token %}
+  <div class="card">
+    <table>
+      <tr><th>Name</th><th>Invited</th><th>RSVP</th><th>Attended</th><th>Remove</th></tr>
+      {% for a in rows %}
+      <tr>
+        <td>{{ a.name }}</td>
+        <td><input type="checkbox" name="invited_{{ a.pk }}" {% if a.invited %}checked{% endif %} aria-label="Invited: {{ a.name }}"></td>
+        <td><select name="rsvp_{{ a.pk }}" aria-label="RSVP: {{ a.name }}">{% for v, t in rsvp %}<option value="{{ v }}" {% if v == a.rsvp %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></td>
+        <td><input type="checkbox" name="attended_{{ a.pk }}" {% if a.attended %}checked{% endif %} aria-label="Attended: {{ a.name }}"></td>
+        <td><input type="checkbox" name="remove_{{ a.pk }}" aria-label="Remove: {{ a.name }}"></td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">No one added yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card form">
+    <p><label for="add">Add contacts (Ctrl-click for several)</label>
+      <select id="add" name="add" multiple size="10">{% for c in contacts %}<option value="{{ c.pk }}">{{ c }}</option>{% endfor %}</select></p>
+    <p><label for="guests">Add guests not in contacts (one per line)</label><textarea id="guests" name="guests" rows="3"></textarea></p>
+    <button>Save</button>
+  </div>
+</form>
+{% endblock %}

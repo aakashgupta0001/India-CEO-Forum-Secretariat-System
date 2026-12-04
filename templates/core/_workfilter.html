@@ -1,0 +1,8 @@
+<select name="workstream" aria-label="Workstream">
+  <option value="">All workstreams</option>
+  {% for w in workstreams %}<option value="{{ w.pk }}" {% if w.pk|stringformat:"s" == selected.workstream %}selected{% endif %}>{{ w }}</option>{% endfor %}
+</select>
+<select name="owner" aria-label="Owner">
+  <option value="">All owners</option>
+  {% for o in owners %}<option value="{{ o.pk }}" {% if o.pk|stringformat:"s" == selected.owner %}selected{% endif %}>{{ o }}</option>{% endfor %}
+</select>

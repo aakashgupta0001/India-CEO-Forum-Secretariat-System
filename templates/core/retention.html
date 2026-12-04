@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Files due for archive</h1>
+<div class="bar"><a class="btn alt" href="?format=xlsx">Excel</a><a class="btn alt" href="?format=csv">CSV</a></div>
+<form method="post" class="card">{% csrf_token %}
+  <table><tr><th>Archive</th><th>File</th><th>Date</th><th>Rule</th></tr>
+  {% for rule, doc in due %}<tr><td><input type="checkbox" name="archive" value="{{ doc.pk }}" aria-label="Archive {{ doc.title }}"></td><td><a href="{{ doc.get_absolute_url }}">{{ doc }}</a></td><td>{{ doc.date|date:"d M Y" }}</td><td>{{ rule }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="muted">Nothing is due.</td></tr>{% endfor %}</table>
+  {% if due %}<p><button>Archive selected</button></p>{% endif %}
+</form>
+{% endblock %}

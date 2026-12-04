@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="bar"><strong>India CEO Forum for Clean Air</strong><span style="flex:1"></span>
+  <a href="{% url 'portal' %}">Home</a>
+  {% if not single_user %}<a href="{% url 'password_change' %}">Password</a>
+  <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="alt">Sign out</button></form>{% endif %}
+</div>
+{% block portal %}{% endblock %}
+{% endblock %}

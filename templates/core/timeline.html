@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Timeline</h1>
+<form class="bar">
+  {% include "core/_workfilter.html" %}
+  <label>From <input type="date" name="from" value="{{ start|date:'Y-m-d' }}"></label>
+  <label>To <input type="date" name="to" value="{{ end|date:'Y-m-d' }}"></label>
+  <button class="alt">Apply</button>
+  <button class="alt" name="format" value="xlsx">Excel</button>
+  <button class="alt" name="format" value="csv">CSV</button>
+</form>
+<div class="card gantt">
+  <div class="row"><span></span><div class="track">{% for mo in months %}<em style="left:{{ mo.left }}%">{{ mo.label }}</em>{% endfor %}</div></div>
+  {% for bar in bars %}
+  <div class="row">
+    <a href="{{ bar.item.get_absolute_url }}" title="{{ bar.item.workstream }}" style="padding-left:{{ bar.item.indent }}px">{% if bar.item.depth %}&#8627; {% endif %}{{ bar.item.title|truncatechars:38 }}</a>
+    <div class="track">
+      <span class="{{ bar.item.rag }}" style="left:{{ bar.left }}%;width:{{ bar.width }}%" title="{{ bar.item.start_date|date:'d M Y' }} to {{ bar.item.due_date|date:'d M Y' }}, {{ bar.item.get_status_display }}, {{ bar.item.percent_complete }}%"></span>
+      {% if today_left %}<i style="left:{{ today_left }}%" title="Today"></i>{% endif %}
+    </div>
+  </div>
+  {% empty %}<p class="muted">No dated items in this period.</p>{% endfor %}
+</div>
+{% if undated %}<div class="card"><h2>Without dates</h2>{% for d in undated %}<div><a href="{{ d.get_absolute_url }}">{{ d }}</a></div>{% endfor %}</div>{% endif %}
+{% endblock %}

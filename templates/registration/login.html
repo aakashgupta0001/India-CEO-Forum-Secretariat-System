@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:520px;margin:60px auto">
+  <h1>India CEO Forum Secretariat</h1>
+  <form method="post" class="form">{% csrf_token %}{{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button>Sign in</button>
+    {% if form.errors %}<p class="muted">After 5 wrong attempts, sign-in is paused for 15 minutes.</p>{% endif %}
+  </form>
+</div>
+{% endblock %}

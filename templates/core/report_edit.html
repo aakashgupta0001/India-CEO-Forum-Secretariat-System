@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="{{ report.get_absolute_url }}">{{ report }}</a></p>
+<h1>Edit report text</h1>
+<form method="post" class="card">{% csrf_token %}
+  <p class="muted">"# " and "## " are headings, "- " is a bullet, lines like | a | b | are tables, and "[photo 12] caption" places photograph number 12. Saving sends the report back to draft.</p>
+  <textarea name="content" rows="30" style="width:100%;font-family:Consolas,monospace" aria-label="Report text">{{ report.content }}</textarea>
+  <div class="bar"><button>Save</button>
+  <button class="alt" name="regenerate" value="1" onclick="return confirm('Replace the text with a fresh draft from the records?')">Rebuild from records</button></div>
+</form>
+{% endblock %}

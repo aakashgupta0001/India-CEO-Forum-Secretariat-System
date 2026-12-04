@@ -1,0 +1,10 @@
+<table>
+  <thead><tr>{% for h in headers %}<th scope="col">{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>{% for cell in row.cells %}<td>{% if forloop.first %}{% if row.rag == "red" %}<span class="pill red">Late</span>{% elif row.rag == "amber" %}<span class="pill amber">Watch</span>{% elif row.rag == "green" %}<span class="pill green">OK</span>{% endif %}<a href="{{ row.obj.get_absolute_url }}">{{ cell|default:"(open)"|truncatechars:90 }}</a>{% else %}{{ cell|truncatechars:90 }}{% endif %}</td>{% endfor %}</tr>
+  {% empty %}
+    <tr><td colspan="{{ headers|length }}" class="muted">Nothing recorded yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

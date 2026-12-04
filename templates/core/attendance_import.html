@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="{% url 'attendance' meeting.pk %}">{{ meeting }}</a></p>
+<h1>Import attendance</h1>
+{% if rows is None %}
+<form method="post" enctype="multipart/form-data" class="card">{% csrf_token %}
+  <p class="muted">Download the attendance report from Teams, Zoom or Webex as CSV and choose it here. Nothing changes until you confirm.</p>
+  <input type="file" name="file" accept=".csv,.txt,.tsv" required aria-label="Attendance report">
+  <button>Read file</button>
+</form>
+{% else %}
+<form method="post" class="card">{% csrf_token %}
+  <table><tr><th>Mark</th><th>Name in file</th><th>Email</th><th>Matched contact</th></tr>
+  {% for r in rows %}<tr><td><input type="checkbox" name="person" value="{{ r.value }}" {% if r.contact %}checked{% endif %} aria-label="{{ r.name }}"></td><td>{{ r.name }}</td><td>{{ r.email }}</td><td>{{ r.contact|default:"Not a recorded contact (tick to add as a guest)" }}</td></tr>{% endfor %}
+  </table>
+  <p><button name="confirm" value="1">Mark ticked people as attended</button></p>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}{{ obj }}{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'list' entity.key %}">{{ entity.title }}</a></p>
+<h1>{% if rag %}<span class="dot {{ rag }}" title="{{ rag }}"></span>{% endif %}{{ obj }}</h1>
+<div class="bar">
+  {% if can_edit %}<a class="btn" href="{% url 'edit' entity.key obj.pk %}">Edit</a>{% endif %}
+  {% if entity.key == "meeting" %}
+    {% if can_edit %}<a class="btn alt" href="{% url 'attendance' obj.pk %}">Invitations and attendance</a>
+    <a class="btn alt" href="{% url 'minutes' obj.pk %}">Write minutes</a>
+    <a class="btn alt" href="{% url 'bulk_upload' %}?meeting={{ obj.pk }}">Upload files / photos</a>
+    <form method="post" action="{% url 'invite' obj.pk %}" onsubmit="return confirm('Email the invitation to all invited contacts?')">{% csrf_token %}<button class="alt">Send invitations</button></form>{% endif %}
+    <a class="btn alt" href="{% url 'attendance_list' obj.pk %}">Attendance list</a>
+    <a class="btn alt" href="{% url 'ics' obj.pk %}">Calendar file</a>
+  {% endif %}
+  {% if entity.key == "document" %}
+    <a class="btn alt" href="{% url 'download' obj.pk %}">{% if obj.file %}Download{% else %}Open link{% endif %}</a>
+    {% if can_edit %}<a class="btn alt" href="{% url 'new_version' obj.pk %}">Upload new version</a>{% endif %}
+    {% if can_approve and not obj.is_approved %}<form method="post" action="{% url 'approve_document' obj.pk %}">{% csrf_token %}<button class="alt">Mark as approved version</button></form>{% endif %}
+  {% endif %}
+  {% include "core/_actions.html" %}
+  {% if is_admin %}
+    {% if entity.key == "contact" %}<a class="btn danger" href="{% url 'erase_contact' obj.pk %}">Erase personal data</a>{% endif %}
+    <a class="btn danger" href="{% url 'delete' entity.key obj.pk %}">Delete</a>
+  {% endif %}
+</div>
+
+{% if knock_on %}<ul class="messages"><li class="error">At risk of knock-on delay from: {{ knock_on|join:", " }}</li></ul>{% endif %}
+{% if summary %}
+<div class="kpis">
+  <div class="kpi"><div><b>{{ summary.score }}</b><span>Engagement score</span></div></div>
+  <div class="kpi"><div><b>{% if summary.rate is None %}-{% else %}{{ summary.rate }}%{% endif %}</b><span>Participation rate</span></div></div>
+  <div class="kpi"><div><b>{{ summary.last_contact|date:"d M Y"|default:"-" }}</b><span>Last contact</span></div></div>
+  <div class="kpi {% if summary.inactive %}alert{% endif %}"><div><b>{{ summary.open_actions }}</b><span>Open actions{% if summary.inactive %} &middot; inactive{% endif %}</span></div></div>
+</div>
+<details class="card"><summary>Engagement timeline</summary>
+  {% for when, kind, text, record in summary.events %}<div class="item"><span class="badge">{{ kind }}</span><a href="{{ record.get_absolute_url }}">{{ text }}</a><span class="when">{{ when|date:"d M Y" }}</span></div>{% empty %}<p class="muted">Nothing recorded yet.</p>{% endfor %}
+</details>
+{% endif %}
+
+<div class="card">
+  <table>
+    {% for f in fields %}{% if f.value %}
+    <tr><th style="width:220px">{{ f.label }}</th><td {% if f.long %}class="pre"{% endif %}>{% if f.link %}<a href="{{ f.link }}">{{ f.value }}</a>{% else %}{{ f.value }}{% endif %}</td></tr>
+    {% endif %}{% endfor %}
+  </table>
+</div>
+
+{% if entity.key == "document" %}
+<div class="card">
+  <h2>Versions</h2>
+  {% for v in versions %}<div><a href="{{ v.get_absolute_url }}">Version {{ v.version }}</a>, {{ v.created_at|date:"d M Y H:i" }} {% if v.is_approved %}<span class="badge">latest approved</span>{% endif %}</div>{% endfor %}
+  {% if obj.is_image %}<p><img src="{% url 'download' obj.pk %}?inline&thumb" alt="{{ obj.caption }}" style="max-width:100%;max-height:420px"></p>{% endif %}
+</div>
+{% endif %}
+
+{% if entity.key == "meeting" %}
+<div class="card">
+  <h2>Minutes <span class="badge">{{ obj.get_minutes_status_display }}{% if obj.minutes_version %}, version {{ obj.minutes_version }}{% endif %}</span></h2>
+  {% if obj.minutes %}
+    <div class="pre">{{ obj.minutes }}</div>
+    <div class="bar" style="margin-top:12px">
+      {% if obj.minutes_status == "draft" and can_edit %}
+        <form method="post" action="{% url 'minutes_action' obj.pk 'submit' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ obj.minutes_version }}"><button>Submit for approval</button></form>
+      {% endif %}
+      {% if obj.minutes_status == "submitted" and can_approve %}
+        <form method="post" action="{% url 'minutes_action' obj.pk 'approve' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ obj.minutes_version }}"><button>Approve</button></form>
+      {% endif %}
+      {% if obj.minutes_status == "submitted" or obj.minutes_status == "approved" %}{% if can_approve %}
+        <form method="post" action="{% url 'minutes_action' obj.pk 'return' %}">{% csrf_token %}<input type="hidden" name="version" value="{{ obj.minutes_version }}"><button class="alt">Return to draft</button></form>
+      {% endif %}{% endif %}
+      {% if obj.minutes_status == "approved" or obj.minutes_status == "circulated" %}{% if can_edit %}
+        <form method="post" action="{% url 'minutes_action' obj.pk 'circulate' %}" class="bar" onsubmit="return confirm('Record circulation of these minutes?')">{% csrf_token %}
+          <input type="hidden" name="version" value="{{ obj.minutes_version }}">
+          <input name="also" placeholder="Extra emails, comma separated">
+          <label><input type="checkbox" name="send" checked> send by email</label>
+          <button>Circulate</button>
+        </form>
+      {% endif %}{% endif %}
+    </div>
+  {% else %}<p class="muted">No minutes yet.</p>{% endif %}
+  {% for c in circulations %}<p class="muted">Version {{ c.version }} circulated {{ c.sent_at|date:"d M Y H:i" }} by {{ c.sent_by }} to {{ c.recipients }}</p>{% endfor %}
+</div>
+<div class="card">
+  <h2>Attendance</h2>
+  {% for a in attendance %}<span class="badge">{{ a.name }}{% if a.attended %} &#10003;{% elif a.rsvp %} ({{ a.get_rsvp_display }}){% endif %}</span> {% empty %}<span class="muted">No one added yet.</span>{% endfor %}
+</div>
+{% endif %}
+
+{% if entity.key == "member" %}
+<div class="card">
+  <h2>Participation <span class="muted">(from meeting records)</span>
+    <a href="{% url 'participation_export' obj.pk %}">Excel</a></h2>
+  <table>
+    <tr><th>Meeting</th><th>Representative</th><th>RSVP</th><th>Attended</th></tr>
+    {% for a in participation %}<tr><td><a href="{{ a.meeting.get_absolute_url }}">{{ a.meeting }}</a></td><td>{{ a.contact.name }}</td><td>{{ a.get_rsvp_display }}</td><td>{{ a.attended|yesno:"Yes,No" }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted">No participation recorded yet.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% for s in sections %}
+<div class="card">
+  <h2>{% if s.fk == "parent" %}Sub-items{% else %}{{ s.entity.title }}{% endif %} <span class="muted">({{ s.count }})</span>
+    {% if can_edit %}<a href="{% url 'new' s.entity.key %}?{{ s.fk }}={{ obj.pk }}{% if s.fk == 'parent' %}&workstream={{ obj.workstream_id }}{% endif %}">+ Add</a>{% endif %}
+    {% if s.count %}<a href="{% url 'export' s.entity.key %}?parent={{ entity.key }}&id={{ obj.pk }}&format=xlsx">Excel</a>
+    <a href="{% url 'export' s.entity.key %}?parent={{ entity.key }}&id={{ obj.pk }}&format=csv">CSV</a>{% endif %}
+  </h2>
+  {% include "core/_rows.html" with headers=s.headers rows=s.rows %}
+</div>
+{% endfor %}
+<details class="card">
+  <summary>History ({{ history|length }} most recent)</summary>
+  <table>
+    <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Old and new values</th></tr></thead>
+    <tbody>{% for h in history %}<tr><td>{{ h.at|date:"d M Y H:i" }}</td><td>{{ h.user|default:"system" }}</td><td>{{ h.action }}</td><td class="pre">{{ h.detail }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted">No history recorded.</td></tr>{% endfor %}</tbody>
+  </table>
+</details>
+<p class="muted">Created {{ obj.created_at|date:"d M Y H:i" }}{% if obj.created_by %} by {{ obj.created_by }}{% endif %}; updated {{ obj.updated_at|date:"d M Y H:i" }}.</p>
+{% endblock %}

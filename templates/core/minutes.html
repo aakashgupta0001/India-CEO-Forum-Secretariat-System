@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted"><a href="{{ meeting.get_absolute_url }}">{{ meeting }}</a></p>
+<h1>Minutes</h1>
+<form method="post" class="card">{% csrf_token %}
+  <p class="muted">A new draft is pre-filled from attendance, decisions and actions. Changing approved minutes sends them back to draft.</p>
+  <textarea name="minutes" rows="30" style="width:100%" aria-label="Minutes">{{ text }}</textarea>
+  <p><button>Save</button></p>
+</form>
+{% endblock %}

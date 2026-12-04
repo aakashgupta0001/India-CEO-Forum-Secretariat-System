@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Delete {{ obj }}?</h1>
+<div class="card">
+  {% if blocked %}
+    <p>Other records depend on this one, so it cannot be deleted. Move or delete those first.</p>
+  {% else %}
+    <p>This is permanent.</p>
+    {% for name, count in also.items %}<p>Also deletes {{ count }} {{ name }}.</p>{% endfor %}
+    <form method="post">{% csrf_token %}<button class="danger">Delete permanently</button></form>
+  {% endif %}
+  <p><a href="{{ obj.get_absolute_url }}">Go back</a></p>
+</div>
+{% endblock %}

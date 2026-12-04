@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Results framework</h1>
+<form class="bar">
+  <label>From <input type="date" name="from" value="{{ start|date:'Y-m-d' }}"></label>
+  <label>To <input type="date" name="to" value="{{ end|date:'Y-m-d' }}"></label>
+  <button class="alt">Apply</button>
+  <button class="alt" name="format" value="xlsx">Excel</button>
+  <a class="btn" href="{% url 'new' 'result' %}">Record a result</a>
+</form>
+<div class="card"><table>
+  <thead><tr><th>Indicator</th><th>Level</th><th>Baseline</th><th>Target</th><th>In period</th><th>To date</th><th>Progress</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><a href="{{ r.i.get_absolute_url }}">{{ r.i }}</a></td><td>{{ r.i.get_level_display }}</td><td>{{ r.i.baseline }}</td><td>{{ r.i.target }}</td><td>{{ r.period }}</td><td><a href="{% url 'list' 'result' %}?indicator={{ r.i.pk }}">{{ r.total }}</a></td><td>{{ r.i.progress }}%</td></tr>
+  {% empty %}<tr><td colspan="7" class="muted">Add indicators first.</td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="card"><h2>By attribution, this period</h2>
+  {% for name, n, total in attribution %}<div class="item">{{ name }}<span class="when">{{ n }} result(s), quantity {{ total }}</span></div>{% empty %}<p class="muted">No results in this period.</p>{% endfor %}
+</div>
+{% endblock %}

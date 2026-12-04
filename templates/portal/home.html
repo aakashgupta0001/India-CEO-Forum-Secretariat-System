@@ -1,0 +1,31 @@
+{% extends "portal/base.html" %}
+{% block portal %}
+{% if member %}
+  <h1>{{ member.name }}</h1>
+  <section class="card"><table>
+    <tr><th>Sector</th><td>{{ member.sector|default:"-" }}</td></tr><tr><th>Status</th><td>{{ member.status|default:"-" }}</td></tr>
+    <tr><th>Headquarters</th><td>{{ member.headquarters|default:"-" }}</td></tr><tr><th>Representative</th><td>{{ member.principal_representative|default:"-" }}</td></tr>
+  </table></section>
+  <section class="card"><h2>Commitments</h2>
+    {% for c in commitments %}<div class="item">{{ c.description }}<span class="badge">{{ c.get_status_display }}</span><a class="when" href="{% url 'portal_update' 'commitment' c.pk %}">Update</a></div>{% empty %}<p class="muted">None.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Actions</h2>
+    {% for a in actions %}<div class="item">{{ a.description }}<span class="badge">{{ a.get_status_display }}</span>{{ a.due_date|date:"d M Y" }}<a class="when" href="{% url 'portal_update' 'action' a.pk %}">Update</a></div>{% empty %}<p class="muted">None.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Your updates</h2>
+    {% for u in updates %}<div class="item">{{ u.note|truncatechars:90 }}<span class="when">{{ u.get_status_display }}</span></div>{% empty %}<p class="muted">None.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Participation</h2>
+    {% for a in participation %}<div class="item">{{ a.meeting.title }}, {{ a.contact.name }}<span class="when">{{ a.meeting.start|date:"d M Y" }}, {{ a.attended|yesno:"attended,not attended" }}</span></div>{% empty %}<p class="muted">None.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Shared documents and meeting papers</h2>
+    {% for d in documents %}<div class="item"><a href="{% url 'portal_download' d.pk %}">{{ d.title }}</a><span class="when">{{ d.date|date:"d M Y" }}</span></div>{% empty %}<p class="muted">None shared yet.</p>{% endfor %}
+  </section>
+{% else %}
+  <h1>Your submissions</h1>
+  <p><a class="btn" href="{% url 'portal_activity' %}">Report a clean-air activity</a></p>
+  <section class="card">
+    {% for a in submissions %}<div class="item">{{ a.title }}, {{ a.location }}{% if a.approval != "approved" %} <a href="{% url 'portal_activity_edit' a.pk %}">Edit or add files</a>{% endif %}{% if a.review_note %} <span class="muted">Returned: {{ a.review_note }}</span>{% endif %}<span class="when">{{ a.date|date:"d M Y" }}, {% if a.review_note %}Returned{% else %}{{ a.get_approval_display }}{% endif %}</span></div>{% empty %}<p class="muted">Nothing submitted yet.</p>{% endfor %}
+  </section>
+{% endif %}
+{% endblock %}

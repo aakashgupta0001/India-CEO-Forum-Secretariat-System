@@ -1,0 +1,11 @@
+{% extends "portal/base.html" %}
+{% block portal %}
+<h1>{{ title }}</h1>
+{% if error %}<p class="errorlist">{{ error }}</p>{% endif %}
+{% if reason %}<p class="errorlist">Returned by the Secretariat: {{ reason }}</p>{% endif %}
+{% if existing %}<p class="muted">Already attached: {% for d in existing %}{{ d.title }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="card form">{% csrf_token %}{{ form.as_p }}
+  {% if form.vertical %}<p><label for="photos">Photographs and files</label><input id="photos" type="file" name="photos" multiple></p>{% endif %}
+  <button>Send</button>
+</form>
+{% endblock %}

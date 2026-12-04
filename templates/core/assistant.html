@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Assistant{% endblock %}
+{% block content %}
+<h1>Assistant</h1>
+<p class="muted">Runs on this computer ({{ model }}); nothing goes to the internet, including your voice. It can make mistakes: check every card before you confirm, and every draft before you use it.</p>
+<div class="card" aria-live="polite">
+  {% for line in data.history %}
+    <p style="white-space:pre-wrap"{% if forloop.last and line.role == "assistant" %} id="last-reply" data-turn="{{ data.history|length }}"{% endif %}><strong>{% if line.role == "user" %}You{% else %}Assistant{% endif %}:</strong> <span>{{ line.content }}</span></p>
+  {% empty %}
+    <p class="muted">Try: "Create a meeting: title, date, time, venue" &middot; "Add a contact: name, company, email" &middot; "What is overdue?" &middot; "Write an invitation for that meeting".</p>
+  {% endfor %}
+  {% if data.used %}<details><summary>Records it looked at</summary>{% for block in data.used %}<pre style="white-space:pre-wrap">{{ block }}</pre>{% endfor %}</details>{% endif %}
+</div>
+{% for p in data.pending %}
+<section class="card">
+  <h2>{{ p.title }}</h2>
+  <table>{% for name, value in p.rows %}<tr><th>{{ name }}</th><td style="white-space:pre-wrap">{{ value }}</td></tr>{% endfor %}</table>
+  {% for note in p.notes %}<p class="errorlist">{{ note }}</p>{% endfor %}
+  <div class="bar">
+    {% if can_edit %}<form method="post" action="{% url 'assistant_decide' p.token 'confirm' %}">{% csrf_token %}<button>Confirm</button></form>{% endif %}
+    <form method="post" action="{% url 'assistant_decide' p.token 'cancel' %}">{% csrf_token %}<button class="alt">Cancel</button></form>
+  </div>
+</section>
+{% endfor %}
+<form method="post" class="card" onsubmit="this.querySelector('button').disabled=true;this.querySelector('output').textContent='Thinking. This can take a minute.'">
+  {% csrf_token %}
+  <textarea name="message" rows="3" style="width:100%" required autofocus aria-label="Message to the assistant" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();this.form.requestSubmit()}">{{ draft }}</textarea>
+  <div class="bar"><button>Send</button>
+    <button type="button" class="alt" id="mic" hidden aria-pressed="false">Speak</button>
+    <label id="aloud-label" hidden><input type="checkbox" id="aloud"> Read replies aloud</label>
+    <output class="muted" id="status"></output></div>
+</form>
+<script>
+(() => {
+  const mic = document.getElementById("mic"), status = document.getElementById("status");
+  const box = document.querySelector("textarea[name=message]");
+  const token = document.querySelector("input[name=csrfmiddlewaretoken]").value;
+  const RATE = 16000, MAX_SECONDS = 120;
+  let stream, context, node, chunks = [], timer;
+
+  function wav(samples, rate) {  // 16-bit mono PCM
+    const out = new DataView(new ArrayBuffer(44 + samples.length * 2));
+    const text = (at, s) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)));
+    text(0, "RIFF"); out.setUint32(4, 36 + samples.length * 2, true); text(8, "WAVEfmt ");
+    out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true);
+    out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true);
+    out.setUint16(34, 16, true); text(36, "data"); out.setUint32(40, samples.length * 2, true);
+    samples.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
+    return new Blob([out], {type: "audio/wav"});
+  }
+
+  function shrink(parts, from) {  // join and resample to 16 kHz
+    const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0; parts.forEach(p => { all.set(p, at); at += p.length; });
+    const step = from / RATE, out = new Float32Array(Math.floor(all.length / step));
+    for (let i = 0; i < out.length; i++) {
+      const start = Math.floor(i * step), end = Math.max(start + 1, Math.floor((i + 1) * step));
+      let sum = 0; for (let j = start; j < end && j < all.length; j++) sum += all[j];
+      out[i] = sum / (end - start);
+    }
+    return out;
+  }
+
+  async function start() {
+    try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); }
+    catch (e) { status.textContent = "The microphone is blocked or missing. Allow it in the browser's address bar."; return; }
+    context = new AudioContext();
+    const source = context.createMediaStreamSource(stream);
+    node = context.createScriptProcessor(4096, 1, 1);
+    chunks = [];
+    node.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    source.connect(node); node.connect(context.destination);
+    mic.textContent = "Stop"; mic.setAttribute("aria-pressed", "true");
+    status.textContent = "Listening. Press Stop when you have finished.";
+    timer = setTimeout(stop, MAX_SECONDS * 1000);
+  }
+
+  async function stop() {
+    clearTimeout(timer);
+    node.disconnect(); stream.getTracks().forEach(t => t.stop());
+    const audio = wav(shrink(chunks, context.sampleRate), RATE);
+    context.close();
+    mic.textContent = "Speak"; mic.setAttribute("aria-pressed", "false"); mic.disabled = true;
+    status.textContent = "Working out what you said.";
+    const form = new FormData(); form.append("audio", audio, "speech.wav");
+    try {
+      const reply = await fetch("{% url 'assistant_listen' %}", {method: "POST", body: form,
+                                 headers: {"X-CSRFToken": token}, credentials: "same-origin"});
+      const data = await reply.json();
+      if (data.text) {
+        box.value = (box.value ? box.value + " " : "") + data.text; box.focus();
+        status.textContent = "Check the words, correct any names, then press Send.";
+      } else status.textContent = data.error || "Speech was not recognised.";
+    } catch (e) { status.textContent = "Speech recognition failed. Please type instead."; }
+    mic.disabled = false;
+  }
+
+  if (navigator.mediaDevices && window.AudioContext) {
+    mic.hidden = false;
+    mic.onclick = () => (stream && stream.active ? stop() : start());
+  }
+
+  // replies read aloud with a voice installed on this computer only (online voices send the text away)
+  const aloud = document.getElementById("aloud"), last = document.getElementById("last-reply");
+  if (window.speechSynthesis) {
+    document.getElementById("aloud-label").hidden = false;
+    aloud.checked = localStorage.getItem("forum-read-aloud") === "1";
+    aloud.onchange = () => { localStorage.setItem("forum-read-aloud", aloud.checked ? "1" : "0");
+                             if (!aloud.checked) speechSynthesis.cancel(); };
+    const say = () => {
+      if (!aloud.checked || !last || sessionStorage.getItem("forum-spoken") === last.dataset.turn) return;
+      const local = speechSynthesis.getVoices().filter(v => v.localService && v.lang.startsWith("en"));
+      const voice = local.find(v => v.lang === "en-IN") || local[0];
+      if (!voice) return;
+      const words = new SpeechSynthesisUtterance(last.querySelector("span").textContent.replace(/\[|\]/g, ""));
+      words.voice = voice; words.lang = voice.lang;
+      sessionStorage.setItem("forum-spoken", last.dataset.turn);
+      speechSynthesis.speak(words);
+    };
+    speechSynthesis.getVoices().length ? say() : speechSynthesis.addEventListener("voiceschanged", say, {once: true});
+  }
+})();
+</script>
+{% if data.history %}<form method="post" action="{% url 'assistant_clear' %}">{% csrf_token %}<button class="alt">Clear conversation</button></form>{% endif %}
+{% endblock %}

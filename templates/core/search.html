@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Search: {{ term }}</h1>
+{% if results %}<div class="bar"><a class="btn alt" href="?q={{ term|urlencode }}&format=xlsx">Excel</a></div>{% endif %}
+{% for r in results %}
+<div class="card">
+  <h2>{{ r.entity.title }} <span class="muted">({{ r.count }})</span></h2>
+  {% for item in r.items %}<div><a href="{{ item.get_absolute_url }}">{{ item }}</a></div>{% endfor %}
+  {% if r.count > 15 %}<p><a href="{% url 'list' r.entity.key %}?q={{ term|urlencode }}">See all {{ r.count }}</a></p>{% endif %}
+</div>
+{% empty %}
+<p class="muted">{% if term %}No matches.{% else %}Type a word in the search box.{% endif %}</p>
+{% endfor %}
+{% endblock %}

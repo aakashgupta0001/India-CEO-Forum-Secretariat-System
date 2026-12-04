@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dashboard</h1>
+<div class="bar"><a class="btn alt" href="{% url 'dashboard_export' %}">Export to Excel</a></div>
+
+<div class="kpis">
+  <a class="kpi {% if overdue_actions %}alert{% endif %}" href="#overdue"><span class="mark"><svg class="icon"><use href="#i-alert"/></svg></span><div><b>{{ overdue_actions|length }}</b><span>Overdue actions</span></div></a>
+  <a class="kpi {% if overdue_items %}alert{% endif %}" href="#deadlines"><span class="mark"><svg class="icon"><use href="#i-clock"/></svg></span><div><b>{{ overdue_items|length }}</b><span>Overdue deliverables</span></div></a>
+  <a class="kpi {% if pending_minutes or pending_reviews or pending_other %}warn{% endif %}" href="#waiting"><span class="mark"><svg class="icon"><use href="#i-check"/></svg></span><div><b>{{ pending_minutes|length|add:pending_reviews.count|add:other_count }}</b><span>Awaiting approval</span></div></a>
+  <a class="kpi" href="{% url 'list' 'member' %}"><span class="mark"><svg class="icon"><use href="#i-building"/></svg></span><div><b>{{ members|length }}</b><span>Member companies</span></div></a>
+</div>
+
+<div class="grid">
+  <section class="card" id="news"><h2>In the news</h2>
+    {% for n in latest_news %}<div class="item">{% if not n.seen %}<span class="pill amber">New</span>{% endif %}<span class="badge">{{ n.watch }}</span><a href="{{ n.link }}" target="_blank" rel="noopener noreferrer">{{ n.title }}</a>{% if n.extra.also %}<span class="muted">+{{ n.extra.also }} more report{{ n.extra.also|pluralize }}</span>{% endif %}<span class="when">{{ n.published|date:"d M" }}</span></div>
+    {% empty %}<p class="muted">{% if following %}No news found yet. Checks run every few hours.{% else %}<a href="{% url 'new' 'newswatch' %}">Follow an organisation</a> to see its air pollution work in the news here.{% endif %}</p>{% endfor %}
+    {% if latest_news %}<p><a href="{% url 'list' 'newsitem' %}">All news</a></p>{% endif %}
+  </section>
+  <section class="card" id="overdue"><h2>Overdue actions</h2>
+    {% for a in overdue_actions|slice:":10" %}<div class="item"><span class="pill red">Late</span><a href="{{ a.get_absolute_url }}">{{ a }}</a><span class="when">{{ a.due_date|date:"d M" }}</span></div>{% empty %}<p class="muted">None. Everything is on schedule.</p>{% endfor %}
+  </section>
+  <section class="card"><h2>Upcoming meetings</h2>
+    {% for x in meetings %}<div class="item"><a href="{{ x.get_absolute_url }}">{{ x.title }}</a><span class="when">{{ x.start|date:"d M, H:i" }}</span></div>{% empty %}<p class="muted">None scheduled. <a href="{% url 'new' 'meeting' %}">Plan a meeting</a></p>{% endfor %}
+  </section>
+  <section class="card" id="deadlines"><h2>Deadlines, next 30 days</h2>
+    {% for d in overdue_items %}<div class="item"><span class="pill red">Late</span><a href="{{ d.get_absolute_url }}">{{ d }}</a><span class="when">{{ d.due_date|date:"d M" }}</span></div>{% endfor %}
+    {% for d in deadlines %}<div class="item"><span class="pill {{ d.rag }}">{% if d.rag == "amber" %}Watch{% elif d.rag == "red" %}Late{% else %}OK{% endif %}</span><a href="{{ d.get_absolute_url }}">{{ d }}</a><span class="when">{{ d.due_date|date:"d M" }}</span></div>{% endfor %}
+    {% for k in key_dates %}<div class="item"><span class="badge">{{ k.get_kind_display }}</span><a href="{{ k.get_absolute_url }}">{{ k }}</a><span class="when">{{ k.date|date:"d M" }}</span></div>{% endfor %}
+    {% if not deadlines and not overdue_items and not key_dates %}<p class="muted">Nothing due.</p>{% endif %}
+  </section>
+  <section class="card" id="waiting"><h2>Waiting on someone</h2>
+    {% for x in pending_minutes %}<div class="item"><span class="badge">minutes to approve</span><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% endfor %}
+    {% for x in pending_reviews %}<div class="item"><span class="badge">to review</span><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% endfor %}
+    {% for x in pending_other %}<div class="item"><span class="badge">{{ x.get_status_display|default:"to approve" }}</span><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% endfor %}
+    {% for x in awaiting %}<div class="item"><span class="badge">{{ x.get_response_status_display }}</span><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% endfor %}
+    {% if not pending_minutes and not pending_reviews and not awaiting and not pending_other %}<p class="muted">Nothing pending.</p>{% endif %}
+  </section>
+</div>
+
+{% if knock_on %}<section class="card"><h2>Knock-on delays</h2>
+  {% for d, causes in knock_on %}<div class="item"><span class="pill amber">Watch</span><a href="{{ d.get_absolute_url }}">{{ d }}</a><span class="muted">waiting on {{ causes|join:", " }}</span></div>{% endfor %}
+</section>{% endif %}
+
+{% if indicators %}<section class="card"><h2>Progress against targets <a href="{% url 'results' %}">Details</a></h2>
+  <table><thead><tr><th>Indicator</th><th>Actual</th><th>Target</th><th>Progress</th></tr></thead><tbody>
+  {% for i in indicators %}<tr><td><a href="{{ i.get_absolute_url }}">{{ i }}</a></td><td><a href="{% url 'list' 'result' %}?indicator={{ i.pk }}">{{ i.actual }}</a></td><td>{{ i.target }}</td><td><div class="stack"><span class="green" style="width:{{ i.progress }}%"></span></div> {{ i.progress }}%</td></tr>{% endfor %}
+  </tbody></table>
+</section>{% endif %}
+
+{% if recent_activities %}<section class="card"><h2>Recent activity across CII</h2>
+  {% for a in recent_activities %}<div class="item"><a href="{{ a.get_absolute_url }}">{{ a }}</a><span class="when">{{ a.date|date:"d M Y" }}</span></div>{% endfor %}
+</section>{% endif %}
+
+<section class="card"><h2>Workplan status by workstream</h2>
+  <table>
+    <thead><tr><th>Workstream</th><th>Items</th><th>Completed</th><th>Late</th><th>Watch</th><th>OK</th><th>No date</th><th>Mix</th></tr></thead>
+    <tbody>
+    {% for r in status_rows %}<tr><td><a href="{% url 'list' 'deliverable' %}?workstream={{ r.ws.pk }}">{{ r.ws }}</a></td><td><a href="{% url 'list' 'deliverable' %}?workstream={{ r.ws.pk }}">{{ r.total }}</a></td><td><a href="{% url 'list' 'deliverable' %}?workstream={{ r.ws.pk }}&status=completed">{{ r.done }}</a></td><td>{{ r.red }}</td><td>{{ r.amber }}</td><td>{{ r.green }}</td><td>{{ r.grey }}</td>
+      <td aria-hidden="true"><div class="stack"><span class="red" style="width:{% widthratio r.red r.total 100 %}%"></span><span class="amber" style="width:{% widthratio r.amber r.total 100 %}%"></span><span class="green" style="width:{% widthratio r.green r.total 100 %}%"></span><span class="grey" style="width:{% widthratio r.grey r.total 100 %}%"></span></div></td></tr>
+    {% empty %}<tr><td colspan="8" class="muted">No workplan items yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card"><h2>Member engagement, last 12 months</h2>
+  <table>
+    <thead><tr><th>Member</th><th>Meetings invited</th><th>Attended</th><th>Last attended</th><th>Open actions</th></tr></thead>
+    <tbody>
+    {% for x in members %}<tr><td><a href="{{ x.get_absolute_url }}">{{ x.name }}</a></td><td>{{ x.invited }}</td><td>{{ x.attended }}</td><td>{{ x.last_attended|date:"d M Y"|default:"-" }}</td><td><a href="{% url 'list' 'actionitem' %}?member={{ x.pk }}">{{ x.open_actions }}</a></td></tr>
+    {% empty %}<tr><td colspan="5" class="muted">No members yet. <a href="{% url 'new' 'member' %}">Add one</a></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<div class="grid">
+  <section class="card"><h2>Recent meetings</h2>{% for x in recent_meetings %}<div class="item"><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% empty %}<p class="muted">None.</p>{% endfor %}</section>
+  <section class="card"><h2>Recent correspondence</h2>{% for x in recent_engagements %}<div class="item"><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% empty %}<p class="muted">None.</p>{% endfor %}</section>
+  <section class="card"><h2>Recently added files</h2>{% for x in recent_documents %}<div class="item"><a href="{{ x.get_absolute_url }}">{{ x }}</a></div>{% empty %}<p class="muted">None.</p>{% endfor %}</section>
+</div>
+<p id="news-alert" class="messages" role="status" hidden><button type="button" onclick="location.reload()">New news found. Show it</button></p>
+{% if fresh_news %}
+<dialog id="news-pop" class="news-pop" aria-labelledby="news-pop-title">
+  <h2 id="news-pop-title">New in the news{% if fresh_count > fresh_news|length %} ({{ fresh_news|length }} of {{ fresh_count }}){% endif %}</h2>
+  <p class="muted">Air pollution news about organisations you follow, found by Google News. Check the article before using it.</p>
+  {% for n in fresh_news %}<div class="item"><span class="badge">{{ n.watch }}</span><a href="{{ n.link }}" target="_blank" rel="noopener noreferrer">{{ n.title }}</a>{% if n.extra.also %}<span class="muted">+{{ n.extra.also }} more report{{ n.extra.also|pluralize }}</span>{% endif %}<span class="when">{{ n.source }}{% if n.published %} &middot; {{ n.published|date:"d M" }}{% endif %}</span></div>{% endfor %}
+  <div class="bar">
+    <form method="post" action="{% url 'news_read' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">{% for n in fresh_news %}<input type="hidden" name="id" value="{{ n.pk }}">{% endfor %}<button>Mark as read</button></form>
+    <button type="button" class="alt" onclick="this.closest('dialog').close()">Later</button>
+    <a class="btn alt" href="{% url 'list' 'newsitem' %}">All news</a>
+  </div>
+</dialog>
+<script>document.getElementById("news-pop").showModal();</script>
+{% endif %}
+<script>
+(() => {  // a check started by this visit may find news a little later
+  const shown = {{ fresh_count }}; let tries = 0;
+  const look = () => fetch("{% url 'news_fresh' %}", {credentials: "same-origin"}).then(r => r.json()).then(d => {
+    if (d.unread > shown) document.getElementById("news-alert").hidden = false;
+    else if (++tries < 10) setTimeout(look, 30000);
+  }).catch(() => {});
+  setTimeout(look, 20000);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Member engagement</h1>
+<div class="bar"><a class="btn alt" href="?format=xlsx">Excel</a><a class="btn alt" href="{% url 'list' 'scorerule' %}">Score rules</a></div>
+<div class="card"><table>
+  <thead><tr><th>Member</th><th>Status</th><th>Score</th><th>Participation</th><th>Last contact</th><th>Open actions</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td>{% if r.inactive %}<span class="pill amber">Inactive</span>{% endif %}<a href="{{ r.member.get_absolute_url }}">{{ r.member.name }}</a></td><td>{{ r.member.status|default:"-" }}</td><td>{{ r.score }}</td><td>{% if r.rate is None %}-{% else %}{{ r.rate }}%{% endif %}</td><td>{{ r.last_contact|date:"d M Y"|default:"-" }}</td><td>{{ r.open_actions }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="muted">No members yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+<h2>Membership pipeline</h2>
+<div class="grid">{% for stage, members in stages %}
+  <section class="card"><h2>{{ stage }} <span class="muted">({{ members|length }})</span></h2>
+    {% for x in members %}<div class="item"><a href="{{ x.get_absolute_url }}">{{ x.name }}</a></div>{% endfor %}
+  </section>
+{% endfor %}</div>
+{% endblock %}
