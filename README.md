@@ -7,13 +7,11 @@ Manuals: [users](docs/USER-MANUAL.md), [administrators](docs/ADMIN-MANUAL.md). A
 
 ## Start
 
-```powershell
-.\setup.ps1
-```
+**Setting up on another laptop: follow [SETUP.md](SETUP.md)**, which covers every step from installing Python to moving
+your data.
 
-```powershell
-.\run.ps1
-```
+On a laptop that is already set up, double-click **start.cmd** (or run `.\run.ps1`). To install or update, double-click
+**setup.cmd** (or run `.\setup.ps1`). To put a backup in place: `.\restore.ps1 <backup.zip>`.
 
 Then open http://127.0.0.1:8000. **There is no sign-in**: this mode is for one person, accepts connections only from
 this computer, and gives full access to anyone using it, so lock Windows when you step away. Records are saved

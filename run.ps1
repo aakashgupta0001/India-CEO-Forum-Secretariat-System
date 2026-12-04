@@ -5,6 +5,7 @@ param([switch]$Lan, [switch]$NewCertificate, [int]$Port = 0)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $py = ".\.venv\Scripts\python.exe"
+if (-not (Test-Path $py)) { Write-Host "Not set up yet. Run .\setup.ps1 (or double-click setup.cmd) first." -ForegroundColor Red; exit 1 }
 & $py manage.py migrate -v 0
 if ($Lan) {
     if (-not $Port) { $Port = 8443 }
